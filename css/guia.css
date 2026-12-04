@@ -94,6 +94,23 @@ a.btn,a.item-sel{text-decoration:none}
 html.oscuro .video{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08)}
 @media (max-width:480px){.videos{grid-template-columns:minmax(0,1fr)}}
 
+/* Ejercicios del libro */
+.ejlibro-bloque h2{display:flex;align-items:center;gap:8px}
+.ejlibro-bloque h2 svg{width:18px;height:18px;stroke:var(--azul);fill:none;stroke-width:2}
+.ejlib{border-top:1px solid rgba(15,35,80,.10);padding:16px 0 4px;margin-top:12px}
+.ejlib .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.ejlib-ref{font-size:12.5px;font-weight:600;color:var(--texto-2)}
+.ejlib details{margin-top:6px}
+.ejlib summary{cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:600 13px var(--fuente);color:#fff;
+  background:linear-gradient(180deg,#2457C5,var(--azul));padding:8px 14px;border-radius:10px;list-style:none;user-select:none}
+.ejlib summary::-webkit-details-marker{display:none}
+.ejlib details[open] summary{background:#fff;color:var(--texto);border:1px solid rgba(15,35,80,.12)}
+.ejlib-sol{margin-top:10px;padding:12px 16px;border-radius:var(--r-md);background:rgba(30,158,98,.07);border-left:4px solid var(--verde)}
+html.oscuro .ejlib-sol{background:rgba(30,158,98,.12)}
+html.oscuro .ejlib details[open] summary{background:#1C2740;color:var(--texto)}
+html.oscuro .ejlib{border-color:rgba(255,255,255,.08)}
+@media print{.ejlib-sol{background:none;border-left:3px solid #999}}
+
 /* Lectura de un tema */
 .lectura{max-width:900px}
 .contenido{font-size:15px;line-height:1.65}

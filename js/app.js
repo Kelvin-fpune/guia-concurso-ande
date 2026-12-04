@@ -395,11 +395,12 @@ function vTeoria(id) {
     (sig ? '<a class="btn btn-azul" href="#/teoria/' + t.id + "/" + sig.id + '">' + svg("libro") + (r.ok ? "Seguir con: " + esc(sig.titulo) : "Empezar por el tema 1") + "</a>"
          : '<span class="estado e-ok">Leíste todos los temas</span>' + (t.ejercicios ? '<a class="btn btn-azul" href="#/ejercicios/' + t.ejercicios + '">Pasar a los ejercicios</a>' : "")) +
     '<div style="flex:1;min-width:160px">' + pista(r) + "</div><b>" + pct(r) + " %</b></div></div>";
+  if (LB && t.id === "t-est") h += tablaPaginasLibro();
   h += '<div class="tarjeta vidrio"><h2>Temas</h2><div class="ayuda">Tocá un tema para leerlo. Al terminarlo, marcalo como leído.</div><div class="lista-sel" style="margin-top:14px">';
   t.temas.forEach((x, n) => {
     const l = !!S.teoria[x.id], tit = x.titulo.replace(/^\d+\.\s*/, "");
     h += '<a class="item-sel tema-it' + (l ? " leido" : "") + '" href="#/teoria/' + t.id + "/" + x.id + '"><span class="check">' + (l ? "✓" : "") +
-      '</span><span class="nro">' + (n + 1) + '</span><span class="t">' + esc(tit) + '</span><span class="der">' +
+      '</span><span class="nro">' + (n + 1) + '</span><span class="t">' + esc(tit) + (cuentaLibro(x.id) ? '<div class="d">' + cuentaLibro(x.id) + " ejercicios resueltos al final</div>" : "") + '</span><span class="der">' +
       (FUERA.has(x.id) ? chipFuera + " " : "") + (l ? '<span class="estado e-ok">Leído</span>' : '<span class="estado e-gris">Sin leer</span>') + "</span></a>";
   });
   $("vista").innerHTML = h + "</div></div>";
@@ -415,6 +416,7 @@ function vTema(mid, tid) {
   const urlSig = sig ? "#/teoria/" + t.id + "/" + sig.id : (t.ejercicios ? "#/ejercicios/" + t.ejercicios : "#/teoria/" + t.id);
   const txtSig = sig ? "Siguiente tema" : (t.ejercicios ? "Ir a los ejercicios" : "Volver al índice");
   let h = '<article class="tarjeta vidrio lectura"><div class="contenido">' + x.html + "</div></article>";
+  h += bloqueEjerciciosLibro(x.id);
   if (V) {
     const grupos = V.temas.filter((g) => g.tema === t.id + "/" + x.id);
     if (grupos.length) {
@@ -598,6 +600,38 @@ function vVideos() {
   $("vista").innerHTML = h;
 }
 
+/* ---------- EJERCICIOS DEL LIBRO (al final de cada tema de teoría) ---------- */
+const LB = window.LIBRO_EJ || null;
+const ejLibro = (tid) => (LB ? LB.ejercicios.filter((e) => e.tema === tid) : []);
+const cuentaLibro = (tid) => ejLibro(tid).length;
+function bloqueEjerciciosLibro(tid, imprimiendo) {
+  const lista = ejLibro(tid);
+  if (!lista.length) return "";
+  const nombre = (e) => (e.libro === "G" ? "Ejercicio de la guía" : (LB.libros[e.libro] || e.libro) + " · " + e.ref + " · p. " + e.pagina);
+  const deLibro = lista.filter((e) => e.libro !== "G").length;
+  let h = '<section class="tarjeta vidrio lectura ejlibro-bloque"><h2>' + svg("lapiz") + " Ejercicios resueltos</h2>" +
+    '<p class="ayuda" style="margin:6px 0 4px">' + (deLibro ? "Ejercicios de los libros de la bibliografía oficial (OpenStax). <b>Respuesta del libro</b>: el libro trae la respuesta y la solución coincide con ella. <b>Resuelto en la guía</b>: el libro no trae respuesta (ejercicios pares) y lo resolvimos acá. " : "") +
+    "Intentá resolverlo antes de abrir la solución.</p>";
+  lista.forEach((e, i) => {
+    const chip = e.libro === "G" ? '<span class="estado e-azul">Ejercicio de la guía</span>' :
+      e.origen === "libro" ? '<span class="estado e-ok">Respuesta del libro</span>' : '<span class="estado e-pend">Resuelto en la guía</span>';
+    h += '<div class="ejlib"><div class="chips"><span class="estado e-gris">' + (i + 1) + "</span>" +
+      '<span class="ejlib-ref">' + esc(nombre(e)) + "</span>" + chip + "</div>" +
+      '<div class="contenido">' + e.enunciado + "</div>" +
+      (imprimiendo ? '<div class="contenido ejlib-sol"><p><b>Solución</b></p>' + e.solucion + "</div>"
+                   : '<details><summary>Ver solución</summary><div class="contenido ejlib-sol">' + e.solucion + "</div></details>") + "</div>";
+  });
+  if (deLibro) h += '<p class="ayuda" style="margin-top:12px">Fuente de los enunciados: ' + LB.fuente + "</p>";
+  return h + "</section>";
+}
+function tablaPaginasLibro() {
+  let h = '<div class="tarjeta vidrio"><h2>Dónde está cada tema en los libros de la bibliografía</h2><div class="ayuda">' + LB.notaPaginas + '</div><table class="tabla-simple"><tr><th>Tema del temario</th><th>Libro A: teoría</th><th>Libro A: ejercicios</th><th>Libro B</th><th>En la guía</th></tr>';
+  LB.paginas.forEach((r) => {
+    h += "<tr><td>" + esc(r[0]) + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + '</td><td><a href="#/teoria/t-est/' + r[4] + '">Tema ' + r[4].replace("te-", "").replace(/^0/, "") + "</a></td></tr>";
+  });
+  return h + "</table></div>";
+}
+
 /* ---------- SIMULACRO ---------- */
 let sim = null;
 let simCfg = { secs: GUIA.filter((s) => s.puntos).map((s) => s.id), n: 15, oficial: !!C };
@@ -760,7 +794,7 @@ async function vConectar(dato) {
 /* ---------- impresión de la teoría ---------- */
 function imprimir(mid) {
   const t = materia(mid); if (!t) return;
-  $("imprimir").innerHTML = t.temas.map((x, n) => "<section>" + (n === 0 ? "<h1>Teoría · " + esc(t.titulo) + "</h1>" : "") + "<h3>" + esc(x.titulo) + '</h3><div class="contenido">' + x.html + "</div></section>").join("");
+  $("imprimir").innerHTML = t.temas.map((x, n) => "<section>" + (n === 0 ? "<h1>Teoría · " + esc(t.titulo) + "</h1>" : "") + "<h3>" + esc(x.titulo) + '</h3><div class="contenido">' + x.html + "</div>" + bloqueEjerciciosLibro(x.id, true) + "</section>").join("");
   window.print();
 }
 
